@@ -1,0 +1,48 @@
+services: #Сервисы
+  db:  # контейнер с базой данных 
+    image: postgres:16
+    container_name: pg-lab
+    environment: # креды
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: vikafot
+      POSTGRES_DB: visits_db
+    networks: #cеть
+      - app-network
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d visits_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  app: # контейнер с приложением
+    build: # cборка через докерфайл
+      context: .
+      dockerfile: Dockerfile
+    container_name: flask-visits-app
+    env_file: # окружение
+      - .env
+    environment: # окружение - хост, порт, имя, пользователь, пароль
+      DB_HOST: pg-lab
+      DB_PORT: 5432
+      DB_NAME: visits_db
+      DB_USER: app
+      DB_PASSWORD: vikafot
+    ports: # порт http
+      - "8000:8000"
+    networks:
+      - app-network
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks: # сеть
+  app-network:
+    name: app-network
+
+volumes:
+  pgdata:
