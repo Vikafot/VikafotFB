@@ -2,7 +2,7 @@ from .exceptions import DomainInvariantViolation
 from .value_objects import UserId
 
 class User:
-    """Агрегат User. Корень агрегата."""
+    # Агрегат user
 
     def __init__(self, user_id: UserId, full_name: str, payment_data: str):
         if not full_name.strip():

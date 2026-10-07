@@ -11,13 +11,7 @@ class Copy:
     id: CopyId
     on_loan: bool = False
 
-class Book:
-    """
-    Агрегат Book. Корень агрегата.
-    Хранит метаданные книги и список экземпляров.
-    Инкапсулирует инварианты: количество выданных ≤ общего количества;
-    экземпляр не может быть выдан дважды.
-    """
+class Book: # агрегат book
 
     def __init__(self, book_id: BookId, title: str, author: str, isbn: ISBN):
         if not title.strip():
@@ -67,10 +61,9 @@ class Book:
         raise EntityNotFound(f"Экземпляр {copy_id.value} не найден в книге")
 
     def checkout(self, copy_id: CopyId) -> None:
-        """
-        Инвариант 1: нельзя взять книгу, если нет свободных экземпляров.
-        Дополнительно: конкретный экземпляр не может быть выдан дважды.
-        """
+        # Инвариант 1: нельзя взять книгу, если нет свободных экземпляров.
+        # конкретный экземпляр не может быть выдан дважды.
+        
         if self.available_count() <= 0:
             raise DomainInvariantViolation(
                 "Нельзя выдать книгу: нет свободных экземпляров"

@@ -1,8 +1,7 @@
 from .exceptions import DomainInvariantViolation
 from .value_objects import ReaderId
 
-class Reader:
-    """Агрегат Reader. Корень агрегата"""
+class Reader: #агрегат reader
 
     def __init__(self, reader_id: ReaderId, full_name: str, contacts: str):
         if not full_name.strip():

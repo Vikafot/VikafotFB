@@ -11,13 +11,7 @@ class ScooterState(Enum):
 MIN_BATTERY_THRESHOLD = 15
 
 class Scooter:
-    """
-    Агрегат Scooter. Корень агрегата.
-    Инкапсулирует инварианты:
-      - нельзя начать аренду при заряде ниже порога;
-      - нельзя начать аренду дважды;
-      - нельзя начать аренду из состояния maintenance.
-    """
+    # Агретат скутер
 
     def __init__(self, scooter_id: ScooterId, battery: BatteryLevel):
         self._id = scooter_id

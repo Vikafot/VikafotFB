@@ -7,11 +7,8 @@ from .ride import Ride
 from .value_objects import RideId, ScooterId, UserId
 
 class StartTripService:
-    """
-    Доменный сервис: операция «начать поездку».
-    Затрагивает агрегаты Scooter и Ride, поэтому не может быть методом
-    ни одного из них.
-    """
+
+    # Доменный сервис "начать поездку"
 
     def __init__(
         self,
@@ -47,10 +44,8 @@ class StartTripService:
         return ride
 
 class FinishTripService:
-    """
-    Доменный сервис: операция «завершить поездку».
-    Затрагивает Ride (закрытие и расчёт) и Scooter (освобождение).
-    """
+
+    # Доменный сервиc "Завершить поездку"
 
     def __init__(
         self,
