@@ -1,0 +1,100 @@
+x-app: &app
+  build: .
+  image: vikafot-lab4
+
+x-health: &health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+  interval: 3s
+  timeout: 3s
+  retries: 20
+  start_period: 5s
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: flights
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d flights"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  seed:
+    <<: *app
+    command: ["python", "-m", "app.seed", "--start-date", "2026-10-29", "--days", "120"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/flights
+    depends_on:
+      db:
+        condition: service_healthy
+
+  supplier1:
+    <<: *app
+    command: ["uvicorn", "app.supplier:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      CARRIER: P1
+      DELAY_MS: "300"
+      JITTER: "0.3"
+      ERROR_RATE: "0.05"
+      SLOW_RATE: "0"
+      FLIGHT_COUNT: "500"
+    healthcheck: *health
+
+  supplier2:
+    <<: *app
+    command: ["uvicorn", "app.supplier:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      CARRIER: P2
+      DELAY_MS: "500"
+      JITTER: "0.3"
+      ERROR_RATE: "0.05"
+      SLOW_RATE: "0"
+      FLIGHT_COUNT: "500"
+    healthcheck: *health
+
+  supplier3:
+    <<: *app
+    command: ["uvicorn", "app.supplier:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      CARRIER: P3
+      DELAY_MS: "800"
+      JITTER: "0.3"
+      ERROR_RATE: "0.05"
+      SLOW_RATE: "0.10"
+      FLIGHT_COUNT: "500"
+    healthcheck: *health
+
+  search:
+    <<: *app
+    command: ["uvicorn", "app.search:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:app@db:5432/flights
+      SUPPLIER_1_URL: http://supplier1:8000
+      SUPPLIER_2_URL: http://supplier2:8000
+      SUPPLIER_3_URL: http://supplier3:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      supplier1:
+        condition: service_healthy
+      supplier2:
+        condition: service_healthy
+      supplier3:
+        condition: service_healthy
+    healthcheck: *health
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - ./results:/results
+
+volumes:
+  pgdata:
