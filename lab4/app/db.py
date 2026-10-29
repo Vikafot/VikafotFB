@@ -26,12 +26,15 @@ def make_engine():
     ), pool_size=10, max_overflow=0, pool_pre_ping=True)
 
 
-def read_flights(engine, day: date):
+def flights_query(day: date):
     start = datetime.combine(day, time(), timezone.utc)
-    query = select(flights).where(
+    return select(flights).where(
         flights.c.departure >= start,
         flights.c.departure < start + timedelta(days=1),
     )
+
+
+def read_flights(engine, day: date):
     # Соединение возвращается в пул до запросов к поставщикам.
     with engine.connect() as connection:
-        return [dict(row) for row in connection.execute(query).mappings()]
+        return [dict(row) for row in connection.execute(flights_query(day)).mappings()]

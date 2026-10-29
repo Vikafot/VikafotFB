@@ -72,14 +72,22 @@ Airport = Annotated[str, Query(pattern=r"^[A-Z]{3}$")]
 
 @app.get("/search")
 def search(origin: Airport, destination: Airport, date: Date):
+    return search_sync(app.state.engine, origin, destination, date)
+
+
+def search_sync(engine, origin, destination, date):
     started = time.perf_counter()
     if origin == destination:
         return JSONResponse(status_code=422, content={"detail": "Аэропорты должны отличаться"})
-    local = flight_list.validate_python(read_flights(app.state.engine, date))
+    local = flight_list.validate_python(read_flights(engine, date))
+    results = [fetch_supplier(url, date) for _, url in SUPPLIERS]
+    return search_response(local, results, origin, destination, date, started)
+
+
+def search_response(local, results, origin, destination, date, started):
     all_flights = list(local)
     unavailable = []
-    for name, url in SUPPLIERS:
-        result = fetch_supplier(url, date)
+    for (name, _), result in zip(SUPPLIERS, results):
         if result is None:
             unavailable.append(name)
         else:
