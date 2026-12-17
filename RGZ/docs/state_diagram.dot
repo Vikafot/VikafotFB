@@ -1,0 +1,59 @@
+// UML-диаграмма состояний сущности «Заявление абитуриента» (РГЗ)
+// Рендер PNG:  .venv/bin/python docs/tools/render_states.py
+//   (dot строит компоновку; 4 подписи, которые dot ставит поверх рёбер,
+//    скрипт дорисовывает в выверенных позициях — см. render_states.py)
+// Быстрый рендер без доводки подписей: dot -Tpng -Gdpi=100 state_diagram.dot -o state_diagram.png
+digraph AdmissionApplicationStates {
+    graph [
+        rankdir=LR, splines=true, newrank=true,
+        ranksep=1.0, nodesep=1.15, selfloose=true, margin="0.4",
+        fontname="DejaVu Sans", fontsize=18,
+        label="Диаграмма состояний: «Заявление абитуриента»", labelloc=t
+    ];
+    node  [fontname="DejaVu Sans", fontsize=12, shape=box, style="rounded,filled",
+           fillcolor="#F7FBFF", color="#2F4F6F", penwidth=1.2, margin="0.18,0.10"];
+    edge  [fontname="DejaVu Sans", fontsize=10, color="#3A3A3A", arrowsize=0.8];
+
+    // Псевдостарт (начальное состояние UML: закрашенный кружок)
+    start [shape=point, width=0.20, color=black];
+
+    // --- Состояния: код (моноширинно) + русское название ---
+    new                [label=<<FONT FACE="monospace"><B>new</B></FONT><BR/><FONT POINT-SIZE="10">Зарегистрировано</FONT>>, fillcolor="#EAF3FF"];
+    rework             [label=<<FONT FACE="monospace"><B>rework</B></FONT><BR/><FONT POINT-SIZE="10">Возвращено на доработку</FONT>>, fillcolor="#FFF6E0"];
+    under_review       [label=<<FONT FACE="monospace"><B>under_review</B></FONT><BR/><FONT POINT-SIZE="10">На рассмотрении</FONT>>, fillcolor="#EAF3FF"];
+    recommended        [label=<<FONT FACE="monospace"><B>recommended</B></FONT><BR/><FONT POINT-SIZE="10">Рекомендовано к зачислению</FONT>>, fillcolor="#EAF9EC"];
+    admitted           [label=<<FONT FACE="monospace"><B>admitted</B></FONT><BR/><FONT POINT-SIZE="10">Зачислено</FONT>>, fillcolor="#D9F2DD", peripheries=2];
+    rejected           [label=<<FONT FACE="monospace"><B>rejected</B></FONT><BR/><FONT POINT-SIZE="10">Отклонено</FONT>>, fillcolor="#FBE4E4", peripheries=2];
+    closed_by_deadline [label=<<FONT FACE="monospace"><B>closed_by_deadline</B></FONT><BR/><FONT POINT-SIZE="10">Закрыто по сроку</FONT>>, fillcolor="#F1E7F6", peripheries=2];
+    cancelled          [label=<<FONT FACE="monospace"><B>cancelled</B></FONT><BR/><FONT POINT-SIZE="10">Отозвано абитуриентом</FONT>>, fillcolor="#F1E7F6", peripheries=2];
+
+    // --- Переходы: действие [условие], роль мелким шрифтом ---
+    start -> new [color=black, penwidth=1.2];
+
+    new -> rework [label=<<FONT FACE="monospace">return_for_rework</FONT><BR/>[комплект неполный]<BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+    rework -> new [constraint=false, label=<<FONT FACE="monospace">resubmit</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(applicant)</FONT>>];
+
+    new -> under_review [label=<<FONT FACE="monospace">start_review</FONT> [комплект полный,<BR/>exam_score задан]<BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+
+    new -> cancelled [label=<<FONT FACE="monospace">cancel</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(applicant)</FONT>>];
+    rework -> cancelled [label=<<FONT FACE="monospace">cancel</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(applicant)</FONT>>];
+    under_review -> cancelled [label=<<FONT FACE="monospace">cancel</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(applicant)</FONT>>];
+    recommended -> cancelled [label=<<FONT FACE="monospace">cancel</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(applicant)</FONT>>];
+
+    rework -> closed_by_deadline [label=<<FONT FACE="monospace">close_by_deadline</FONT> [30 дней прошло]<BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+
+    under_review -> under_review [label=<<FONT FACE="monospace">set_committee_decision</FONT><BR/>решение записано<BR/><FONT POINT-SIZE="8" COLOR="gray30">(committee)</FONT>>];
+    under_review -> under_review [label=<<FONT FACE="monospace">score_achievements</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+
+    under_review -> recommended [label=<<FONT FACE="monospace">recommend_admission</FONT><BR/>[решение=admitted,<BR/>achievements_score задан,<BR/>сумма&#8805;75]<BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+    under_review -> rejected [label=<<FONT FACE="monospace">reject</FONT> [решение задано,<BR/>achievements_score задан,<BR/>(решение=rejected<BR/>ИЛИ сумма&lt;75)]<BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+
+    recommended -> admitted [label=<<FONT FACE="monospace">issue_order</FONT><BR/><FONT POINT-SIZE="8" COLOR="gray30">(system)</FONT>>];
+
+    // --- Компоновка: new/rework слева, under_review в центре,
+    //     recommended справа, финальные состояния справа/снизу ---
+    {rank=same; new;}
+    {rank=same; under_review; rework; closed_by_deadline;}
+    {rank=same; recommended; rejected; cancelled;}
+    {rank=same; admitted;}
+}
